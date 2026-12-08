@@ -131,12 +131,12 @@ class Review_maker_gemini():
             {comment}
             """
             ) 
-            | ChatGoogleGenerativeAI(model=selected_model, temperature = 0.3) 
+            | ChatGoogleGenerativeAI(model=self.selected_model, temperature = 0.3) 
             | StrOutputParser()
         )
         # chain 호출
         resonse = chain.invoke(
-            {"product": {self.prod}, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
+            {"product": self.prod, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
             "ex4": self.ex[4], "num": self.num, "comment": self.comment})
         
         return resonse
@@ -170,12 +170,12 @@ class Review_maker_gemini():
             {comment}
             """
             ) 
-            | ChatGoogleGenerativeAI(model=selected_model, temperature = 0.3) 
+            | ChatGoogleGenerativeAI(model=self.selected_model, temperature = 0.3) 
             | StrOutputParser()
         )
         # chain 호출
         resonse = chain.invoke(
-            {"product": {self.prod}, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
+            {"product": self.prod, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
             "ex4": self.ex[4], "num": self.num, "comment": self.comment})
         
         return resonse
@@ -218,12 +218,12 @@ class Review_maker_ollama():
             {comment}
             """
             ) 
-            | ChatOllama(model=selected_model, temperature = 0.3) 
+            | ChatOllama(model=self.selected_model, temperature = 0.3) 
             | StrOutputParser()
         )
         # chain 호출
         resonse = chain.invoke(
-            {"product": {self.prod}, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
+            {"product": self.prod, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
             "ex4": self.ex[4], "num": self.num, "comment": self.comment})
         
         return resonse
@@ -257,12 +257,12 @@ class Review_maker_ollama():
             {comment}
             """
             ) 
-            | ChatOllama(model=selected_model, temperature = 0.3) 
+            | ChatOllama(model=self.selected_model, temperature = 0.3) 
             | StrOutputParser()
         )
         # chain 호출
         resonse = chain.invoke(
-            {"product": {self.prod}, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
+            {"product": self.prod, "ex0": self.ex[0], "ex1": self.ex[1], "ex2": self.ex[2], "ex3": self.ex[3], 
             "ex4": self.ex[4], "num": self.num, "comment": self.comment})
         
         return resonse
@@ -299,7 +299,7 @@ def review_maker_ollama(prod,ex,selected_model,num=1000,comment=''):
     )
     # chain 호출
     resonse = chain.invoke(
-        {"product": prod, "ex0": ex[0], "ex1": ex[1], "ex2": ex[2], "ex3": ex[3], "ex4": ex[4], "num": num})
+        {"product": prod, "ex0": ex[0], "ex1": ex[1], "ex2": ex[2], "ex3": ex[3], "ex4": ex[4], "num": num, "comment": comment})
     st.write(resonse)
 
 def review_maker_ollama_new(prod,ex,selected_model,num=1500,comment=''):
@@ -335,17 +335,20 @@ def review_maker_ollama_new(prod,ex,selected_model,num=1500,comment=''):
     )
     # chain 호출
     resonse = chain.invoke(
-        {"product": prod, "ex0": ex[0], "ex1": ex[1], "ex2": ex[2], "ex3": ex[3], "ex4": ex[4], "num": num})
+        {"product": prod, "ex0": ex[0], "ex1": ex[1], "ex2": ex[2], "ex3": ex[3], "ex4": ex[4], "num": num, "comment": comment})
     st.write(resonse)
 
 
 if __name__ == "__main__":
 
+    load_dotenv()
+
     # GOOGLE_API_KEY 환경 변수 값 가져오기
     google_api_key = os.getenv('GOOGLE_API_KEY')
 
-    # genai.configure로 GOOGLE API KEY Setting하기기
-    genai.configure(api_key=google_api_key)
+    # genai.configure로 GOOGLE API KEY Setting하기
+    if google_api_key:
+        genai.configure(api_key=google_api_key)
 
     freeze_support() # for multiprocessing other process on windows
 
@@ -365,16 +368,16 @@ if __name__ == "__main__":
         st.session_state.reviews0 = ''
     
     if "reviews1" not in st.session_state:
-        st.session_state.reviews0 = ''
+        st.session_state.reviews1 = ''
 
     if "reviews2" not in st.session_state:
-        st.session_state.reviews0 = ''
+        st.session_state.reviews2 = ''
     
     if "reviews3" not in st.session_state:
-        st.session_state.reviews0 = ''
+        st.session_state.reviews3 = ''
 
     if "reviews4" not in st.session_state:
-        st.session_state.reviews0 = ''
+        st.session_state.reviews4 = ''
 
     if "llm_model_option" not in st.session_state:
         st.session_state.llm_model_option = ''
@@ -402,35 +405,45 @@ if __name__ == "__main__":
         st.session_state.llm_model_option = st.radio(
             'LLM 종류를 선택하세요.:',('Ollama', 'Gemini',))
 
+        selected_model = None
+
         if st.session_state.llm_model_option == 'Ollama':
 
             model_name = []
 
-            models = ollama.list()
+            try:
+                models = ollama.list()
+                # 모델 목록 출력하기
+                for model in models['models']:
+                    model_name.append(model['model'])
+            except Exception as e:
+                st.error(f"Ollama 모델 목록을 불러오지 못했습니다. Ollama 실행 상태를 확인하세요.\n({e})")
 
-            # 모델 목록 출력하기
-            for model in models['models']:
-                model_name.append(model['model'])
-
-            selected_model = st.sidebar.selectbox('Choose Ollama Model', 
-                                                  model_name,key='selected_model')
-            
-            st.info(f'{selected_model}을 선택하셨습니다.')
+            if model_name:
+                selected_model = st.sidebar.selectbox('Choose Ollama Model', 
+                                                      model_name, key='selected_model')
+                st.info(f'{selected_model}을 선택하셨습니다.')
+            else:
+                st.warning('선택 가능한 Ollama 모델이 없습니다.')
 
         elif st.session_state.llm_model_option == 'Gemini':
 
             model_name = []
 
-            for model in genai.list_models():
-                if 'generateContent' in model.supported_generation_methods:
-                    model_name.append(re.sub(r'models/','',model.name))
+            try:
+                for model in genai.list_models():
+                    if 'generateContent' in model.supported_generation_methods:
+                        model_name.append(re.sub(r'models/', '', model.name))
+            except Exception as e:
+                st.error(f"Gemini 모델 목록을 불러오지 못했습니다. GOOGLE_API_KEY를 확인하세요.\n({e})")
 
             st.subheader('Gemini Model을 선택하세요.')
-            #selected_model = st.sidebar.selectbox('Choose Gemini Model', ['gemini-1.5-flash',  'gemini-1.        5-flash-latest','gemini-1.5-pro', 'gemini-1.5-pro-latest'], key='selected_model')
-            selected_model = st.sidebar.selectbox('Choose Gemini Model', model_name
-                                                      , key='selected_model')
-        
-            st.info(f'{selected_model}을 선택하셨습니다.')
+            if model_name:
+                selected_model = st.sidebar.selectbox('Choose Gemini Model', model_name
+                                                          , key='selected_model')
+                st.info(f'{selected_model}을 선택하셨습니다.')
+            else:
+                st.warning('선택 가능한 Gemini 모델이 없습니다.')
 
         "[참고 자료 1](https://blog.naver.com/PostView.naver?blogId=itandtech&logNo=223624403146)"
         "[참고 자료 2](https://ai.google.dev/gemini-api/docs/models/gemini?hl=ko)"
@@ -438,8 +451,6 @@ if __name__ == "__main__":
 
     st.header("**:blue[_쿠팡_] :red[_Reviews_] Maker** :sunglasses:")
     st.subheader(f"쿠팡 리뷰를 검색하고 AI로 리뷰를 작성합니다.")
-
-    load_dotenv()
 
     st.session_state.reviews0 = st.text_input("첫번째 Review를 작성해주세요.")
 
@@ -492,6 +503,10 @@ if __name__ == "__main__":
 
         st.session_state.bf_time = time.time()
 
+        if not selected_model:
+            st.error("선택된 LLM 모델이 없습니다. 사이드바에서 모델을 확인해 주세요.")
+            st.stop()
+
         st.subheader("기존 Review를 참고하여 작성한 리뷰입니다.")
         if st.session_state.llm_model_option == 'Gemini':
 
@@ -505,7 +520,7 @@ if __name__ == "__main__":
 
         elif st.session_state.llm_model_option == 'Ollama':
 
-            ollama_review = Review_maker_gemini(prod,st.session_state.reviews,selected_model,st.session_state.max_text_length,st.session_state.comment)
+            ollama_review = Review_maker_ollama(prod,st.session_state.reviews,selected_model,st.session_state.max_text_length,st.session_state.comment)
 
             if st.session_state.option == '일반':
                 st.write(ollama_review.generate())
